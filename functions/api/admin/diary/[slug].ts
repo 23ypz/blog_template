@@ -8,7 +8,7 @@ export const onRequestGet = async (context: Context) => {
 	if (!(await authenticate(context.request, context.env))) return unauthorized();
 	try {
 		const entry = await getEntry(context.env, "diary", slugFromContext(context));
-		return entry ? json(entry, 200, corsHeaders) : json({ error: "找不到日记。" }, 404, corsHeaders);
+		return entry ? json(entry, 200, corsHeaders) : json({ error: "找不到动态。" }, 404, corsHeaders);
 	} catch (error) {
 		return handleError(error);
 	}

@@ -1,8 +1,16 @@
 import { defineCollection, z } from "astro:content";
+import { CONTENT_FONT_IDS } from "../utils/content-fonts";
+
+// Old documents keep the existing theme unless a font is explicitly selected.
+const fontFields = {
+	titleFont: z.enum(CONTENT_FONT_IDS).optional().default("default"),
+	bodyFont: z.enum(CONTENT_FONT_IDS).optional().default("default"),
+};
 
 const postsCollection = defineCollection({
 	schema: z.object({
 		title: z.string(),
+		...fontFields,
 		published: z.date(),
 		updated: z.date().optional(),
 		draft: z.boolean().optional().default(false),
@@ -23,11 +31,14 @@ const postsCollection = defineCollection({
 const diaryCollection = defineCollection({
 	schema: z.object({
 		title: z.string(),
+		...fontFields,
 		date: z.date(),
+		createdAt: z.coerce.date().optional(),
 		mood: z.string().default("😊"),
 		moodLabel: z.string().optional().default("今天的心情"),
 		excerpt: z.string().optional().default(""),
 		cover: z.string().optional().default(""),
+		images: z.array(z.string()).max(9).optional().default([]),
 		tags: z.array(z.string()).optional().default([]),
 		pinned: z.boolean().optional().default(false),
 		draft: z.boolean().optional().default(false),

@@ -40,5 +40,6 @@ export function getDir(path: string): string {
 }
 
 export function url(path: string) {
+	if (/^https?:\/\//i.test(path)) return path;
 	return joinUrl("", import.meta.env.BASE_URL, path);
 }

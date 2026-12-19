@@ -52,7 +52,7 @@ const latestText = latest ? new Intl.DateTimeFormat("zh-CN", { year: "numeric", 
                 };
                 updateRuntime();
 
-                const fallbackKey = "blog-blog-local-traffic";
+                const fallbackKey = "blog-template-local-traffic";
                 const today = new Date().toISOString().slice(0, 10);
                 let fallback = { date: today, pagePv: 0, sitePv: 0, siteUv: 0, visitorMarked: false };
                 try { fallback = { ...fallback, ...JSON.parse(localStorage.getItem(fallbackKey) || "{}") }; } catch {}
@@ -75,8 +75,8 @@ const latestText = latest ? new Intl.DateTimeFormat("zh-CN", { year: "numeric", 
             });
 
             const runtimeWindow = window;
-            if (!runtimeWindow.__blogStatsRuntimeTimer) {
-                runtimeWindow.__blogStatsRuntimeTimer = window.setInterval(() => {
+            if (!runtimeWindow.__yynStatsRuntimeTimer) {
+                runtimeWindow.__yynStatsRuntimeTimer = window.setInterval(() => {
                     document.querySelectorAll("site-stats").forEach((stats) => {
                         const startedAt = new Date(stats.dataset.startedAt || "2026-01-01T00:00:00+08:00").getTime();
                         const totalSeconds = Math.floor(Math.max(0, Date.now() - startedAt) / 1000);

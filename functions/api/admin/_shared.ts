@@ -1,5 +1,7 @@
+import { isContentFont, normalizeContentFont, type ContentFont } from "../../../src/utils/content-fonts";
+
 export type CollectionName = "posts" | "diary";
-export type DataFileName = "music" | "honors" | "guestbook" | "friends";
+export type DataFileName = "music" | "honors" | "guestbook" | "friends" | "appearance" | "home-backgrounds" | "profile" | "albums" | "site";
 
 export type Env = {
 	GITHUB_TOKEN?: string;
@@ -9,6 +11,12 @@ export type Env = {
 	ADMIN_EMAIL?: string;
 	ADMIN_PASSWORD?: string;
 	ADMIN_SESSION_SECRET?: string;
+	COS_SECRET_ID?: string;
+	COS_SECRET_KEY?: string;
+	COS_BUCKET?: string;
+	COS_REGION?: string;
+	COS_DOMAIN?: string;
+	COS_PREFIX?: string;
 };
 
 export type Context = {
@@ -22,7 +30,10 @@ export type Entry = {
 	slug: string;
 	sha?: string;
 	title: string;
+	titleFont: ContentFont;
+	bodyFont: ContentFont;
 	date: string;
+	createdAt: string;
 	updated: string;
 	draft: boolean;
 	hidden: boolean;
@@ -35,6 +46,7 @@ export type Entry = {
 	moodLabel: string;
 	excerpt: string;
 	cover: string;
+	images: string[];
 	pinned: boolean;
 	body: string;
 };
@@ -104,7 +116,7 @@ async function githubRequest(env: Env, path: string, init: RequestInit = {}) {
 		headers: {
 			accept: "application/vnd.github+json",
 			authorization: `Bearer ${config.token}`,
-			"user-agent": "blog-blog-admin",
+			"user-agent": "yyn-blog-admin",
 			"x-github-api-version": "2022-11-28",
 			...(init.body ? { "content-type": "application/json" } : {}),
 			...(init.headers || {}),
@@ -129,6 +141,11 @@ function contentPath(collection: CollectionName, slug: string) {
 }
 
 const dataFilePaths: Record<DataFileName, string> = {
+	appearance: "src/data/appearance.json",
+	profile: "src/data/profile.json",
+	"home-backgrounds": "src/data/home-backgrounds.json",
+	albums: "src/data/albums.json",
+	site: "src/data/site.json",
 	music: "src/data/music.md",
 	honors: "src/data/honors.md",
 	guestbook: "src/data/guestbook.md",
@@ -196,6 +213,8 @@ function serializeDocument(collection: CollectionName, entry: Record<string, unk
 	const lines = [
 		"---",
 		`title: ${quote(String(entry.title || "未命名"))}`,
+		`titleFont: ${quote(normalizeContentFont(entry.titleFont))}`,
+		`bodyFont: ${quote(normalizeContentFont(entry.bodyFont))}`,
 		`${dateField}: ${date}`,
 	];
 	if (collection === "posts") {
@@ -208,10 +227,12 @@ function serializeDocument(collection: CollectionName, entry: Record<string, unk
 		lines.push(`category: ${entry.category ? quote(String(entry.category)) : "null"}`);
 		lines.push(`lang: ${quote(String(entry.lang || ""))}`);
 	} else {
+		if (entry.createdAt) lines.push(`createdAt: ${quote(String(entry.createdAt))}`);
 		lines.push(`mood: ${quote(String(entry.mood || "😊"))}`);
 		lines.push(`moodLabel: ${quote(String(entry.moodLabel || "今天的心情"))}`);
 		lines.push(`excerpt: ${quote(String(entry.excerpt || ""))}`);
 		lines.push(`cover: ${quote(String(entry.cover || ""))}`);
+		lines.push(`images: ${JSON.stringify(Array.isArray(entry.images) ? entry.images.map(String) : [])}`);
 		lines.push(`tags: ${JSON.stringify(Array.isArray(entry.tags) ? entry.tags.map(String) : [])}`);
 		lines.push(`pinned: ${entry.pinned === true}`);
 		lines.push(`draft: ${entry.draft === true}`);
@@ -230,7 +251,10 @@ function normalizeEntry(collection: CollectionName, slug: string, sha: string | 
 		slug,
 		sha,
 		title: stringValue(fields.title) || slug,
+		titleFont: normalizeContentFont(fields.titleFont),
+		bodyFont: normalizeContentFont(fields.bodyFont),
 		date: stringValue(fields[isPost ? "published" : "date"]),
+		createdAt: stringValue(fields.createdAt),
 		updated: stringValue(fields.updated),
 		draft: booleanValue(fields.draft),
 		hidden: booleanValue(fields.hidden),
@@ -243,6 +267,7 @@ function normalizeEntry(collection: CollectionName, slug: string, sha: string | 
 		moodLabel: stringValue(fields.moodLabel) || "今天的心情",
 		excerpt: stringValue(fields.excerpt),
 		cover: stringValue(fields.cover),
+		images: arrayValue(fields.images),
 		pinned: booleanValue(fields.pinned),
 		body: parsed.body,
 	};
@@ -254,7 +279,7 @@ async function readFile(env: Env, path: string) {
 		headers: {
 			accept: "application/vnd.github+json",
 			authorization: `Bearer ${config.token}`,
-			"user-agent": "blog-blog-admin",
+			"user-agent": "yyn-blog-admin",
 			"x-github-api-version": "2022-11-28",
 		},
 	});
@@ -296,8 +321,14 @@ export async function writeDataFile(env: Env, name: DataFileName, source: string
 }
 
 export async function writeBinaryFile(env: Env, path: string, bytes: Uint8Array, message: string, sha?: string) {
+	const cos = getCosConfig(env);
+	if (cos) {
+		const key = [cos.prefix, path.replace(/^public\//, "")].filter(Boolean).join("/");
+		const url = await writeCosObject(cos, key, bytes, contentType(path));
+		return { url, stored: "cos" as const };
+	}
 	const config = getGithubConfig(env);
-	return githubRequest(env, `/repos/${encodeURIComponent(config.owner)}/${encodeURIComponent(config.repo)}/contents/${encodePath(path)}`, {
+	await githubRequest(env, `/repos/${encodeURIComponent(config.owner)}/${encodeURIComponent(config.repo)}/contents/${encodePath(path)}`, {
 		method: "PUT",
 		body: JSON.stringify({
 			message,
@@ -306,6 +337,80 @@ export async function writeBinaryFile(env: Env, path: string, bytes: Uint8Array,
 			...(sha ? { sha } : {}),
 		}),
 	});
+	return { url: `/${path.replace(/^public\//, "")}`, stored: "github" as const };
+}
+
+type CosConfig = {
+	secretId: string;
+	secretKey: string;
+	bucket: string;
+	region: string;
+	domain: string;
+	prefix: string;
+};
+
+function getCosConfig(env: Env): CosConfig | null {
+	if (!env.COS_SECRET_ID && !env.COS_SECRET_KEY && !env.COS_BUCKET && !env.COS_REGION) return null;
+	if (!env.COS_SECRET_ID || !env.COS_SECRET_KEY || !env.COS_BUCKET || !env.COS_REGION) {
+		throw new Error("COS 配置不完整，请同时设置 COS_SECRET_ID、COS_SECRET_KEY、COS_BUCKET 和 COS_REGION。 ");
+	}
+	return {
+		secretId: env.COS_SECRET_ID,
+		secretKey: env.COS_SECRET_KEY,
+		bucket: env.COS_BUCKET,
+		region: env.COS_REGION,
+		domain: (env.COS_DOMAIN || `${env.COS_BUCKET}.cos.${env.COS_REGION}.myqcloud.com`).replace(/^https?:\/\//, "").replace(/\/$/, ""),
+		prefix: (env.COS_PREFIX || "").replace(/^\/+|\/+$/g, ""),
+	};
+}
+
+function encodeCosKey(key: string) {
+	return key.split("/").map((part) => encodeURIComponent(part)).join("/");
+}
+
+function contentType(path: string) {
+	const extension = path.toLowerCase().split(".").pop();
+	return ({
+		jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", gif: "image/gif", webp: "image/webp", svg: "image/svg+xml",
+		mp3: "audio/mpeg", m4a: "audio/mp4", ogg: "audio/ogg", wav: "audio/wav", flac: "audio/flac", aac: "audio/aac",
+	} as Record<string, string>)[extension || ""] || "application/octet-stream";
+}
+
+async function sha1Hex(value: string) {
+	const digest = await crypto.subtle.digest("SHA-1", encoder.encode(value));
+	return [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, "0")).join("");
+}
+
+async function hmacSha1Hex(key: string, value: string) {
+	const cryptoKey = await crypto.subtle.importKey("raw", encoder.encode(key), { name: "HMAC", hash: "SHA-1" }, false, ["sign"]);
+	const signature = await crypto.subtle.sign("HMAC", cryptoKey, encoder.encode(value));
+	return [...new Uint8Array(signature)].map((byte) => byte.toString(16).padStart(2, "0")).join("");
+}
+
+async function cosAuthorization(config: CosConfig, method: string, key: string) {
+	const now = Math.floor(Date.now() / 1000);
+	const keyTime = `${now};${now + 3600}`;
+	// COS signs the raw object path. The request URL is encoded separately below.
+	const httpPath = `/${key}`;
+	const httpString = `${method.toLowerCase()}\n${httpPath}\n\nhost=${config.domain}\n`;
+	const signKey = await hmacSha1Hex(config.secretKey, keyTime);
+	const stringToSign = `sha1\n${keyTime}\n${await sha1Hex(httpString)}\n`;
+	const signature = await hmacSha1Hex(signKey, stringToSign);
+	return `q-sign-algorithm=sha1&q-ak=${config.secretId}&q-sign-time=${keyTime}&q-key-time=${keyTime}&q-header-list=host&q-url-param-list=&q-signature=${signature}`;
+}
+
+async function writeCosObject(config: CosConfig, key: string, bytes: Uint8Array, type: string) {
+	const url = `https://${config.domain}/${encodeCosKey(key)}`;
+	const response = await fetch(url, {
+		method: "PUT",
+		headers: {
+			Authorization: await cosAuthorization(config, "put", key),
+			"Content-Type": type,
+		},
+		body: bytes as unknown as BodyInit,
+	});
+	if (!response.ok) throw new Error(`腾讯云 COS 上传失败：${response.status} ${await response.text()}`);
+	return url;
 }
 
 function slugIsSafe(slug: string) {
@@ -318,6 +423,11 @@ export function slugFromTitle(title: string, collection: CollectionName) {
 }
 
 export function validatePayload(collection: CollectionName, payload: Record<string, unknown>, currentSlug?: string) {
+	for (const field of ["titleFont", "bodyFont"] as const) {
+		if (payload[field] !== undefined && !isContentFont(payload[field])) {
+			throw new Error("请选择支持的字体。");
+		}
+	}
 	const title = typeof payload.title === "string" ? payload.title.trim() : "";
 	const slug = typeof payload.slug === "string" && payload.slug.trim() ? payload.slug.trim() : slugFromTitle(title, collection);
 	if (!title || title.length > 160) throw new Error("标题不能为空，且不能超过 160 个字符。");
@@ -326,6 +436,12 @@ export function validatePayload(collection: CollectionName, payload: Record<stri
 	const dateKey = collection === "posts" ? "published" : "date";
 	if (typeof payload[dateKey] !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(payload[dateKey] as string)) {
 		throw new Error("日期格式必须是 YYYY-MM-DD。");
+	}
+	if (collection === "diary" && (!Array.isArray(payload.images) || payload.images.length > 9 || !payload.images.every((image) => typeof image === "string" && (/^\/images\/[\w.-]+$/.test(image) || /^https:\/\/[^\s]+$/i.test(image))))) {
+		throw new Error("动态图片最多 9 张，且必须是已上传的站内图片或 HTTPS 图片地址。");
+	}
+	if (collection === "diary" && payload.createdAt && (typeof payload.createdAt !== "string" || !Number.isFinite(Date.parse(payload.createdAt)))) {
+		throw new Error("动态创建时间格式有误。");
 	}
 	return { ...payload, title, slug, [dateKey]: payload[dateKey] };
 }
@@ -362,14 +478,14 @@ export async function saveEntry(env: Env, collection: CollectionName, payload: R
 	const existing = await getEntry(env, collection, slug);
 	if (!currentSlug && existing) throw new GithubError(409, "这个 Slug 已经存在，请换一个。");
 	const source = serializeDocument(collection, valid);
-	const result = await writeFile(env, contentPath(collection, slug), source, `${currentSlug ? "更新" : "创建"}${collection === "posts" ? "文章" : "日记"}：${valid.title}`, existing?.sha);
+	const result = await writeFile(env, contentPath(collection, slug), source, `${currentSlug ? "更新" : "创建"}${collection === "posts" ? "文章" : "动态"}：${valid.title}`, existing?.sha);
 	return normalizeEntry(collection, slug, result.content?.sha, source);
 }
 
 export async function removeEntry(env: Env, collection: CollectionName, slug: string) {
 	const existing = await getEntry(env, collection, slug);
 	if (!existing?.sha) throw new GithubError(404, "找不到要删除的内容。");
-	await deleteFile(env, contentPath(collection, slug), existing.sha, `删除${collection === "posts" ? "文章" : "日记"}：${existing.title}`);
+	await deleteFile(env, contentPath(collection, slug), existing.sha, `删除${collection === "posts" ? "文章" : "动态"}：${existing.title}`);
 }
 
 function getCookies(request: Request) {
@@ -426,7 +542,7 @@ export async function authenticate(request: Request, env: Env) {
 	if (!isSameOriginRequest(request)) return null;
 	const secret = env.ADMIN_SESSION_SECRET || env.ADMIN_PASSWORD;
 	if (!secret) return null;
-	const token = getCookies(request).blog_admin_session;
+	const token = getCookies(request).yyn_admin_session;
 	if (!token) return null;
 	const parts = token.split(".");
 	if (parts.length !== 2) return null;
@@ -464,7 +580,7 @@ export async function login(request: Request, env: Env) {
 	const secure = new URL(request.url).protocol === "https:" ? "; Secure" : "";
 	return json({ authenticated: true }, 200, {
 		...corsHeaders,
-		"set-cookie": "blog_admin_session=" + expires + "." + signature + "; Max-Age=604800; Path=/; HttpOnly" + secure + "; SameSite=Strict",
+		"set-cookie": "yyn_admin_session=" + expires + "." + signature + "; Max-Age=604800; Path=/; HttpOnly" + secure + "; SameSite=Strict",
 	});
 }
 
@@ -473,7 +589,7 @@ export function logout(request: Request) {
 	const secure = new URL(request.url).protocol === "https:" ? "; Secure" : "";
 	return json({ authenticated: false }, 200, {
 		...corsHeaders,
-		"set-cookie": `blog_admin_session=; Max-Age=0; Path=/; HttpOnly${secure}; SameSite=Strict`,
+		"set-cookie": `yyn_admin_session=; Max-Age=0; Path=/; HttpOnly${secure}; SameSite=Strict`,
 	});
 }
 

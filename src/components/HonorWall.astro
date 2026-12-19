@@ -12,11 +12,8 @@ const { honors } = Astro.props;
 
 <section class="honor-wall" aria-labelledby="honor-wall-title">
 	<div class="about-section-heading">
-		<div>
-			<span>HONOR WALL</span>
-			<h2 id="honor-wall-title"><Icon name="material-symbols:auto-awesome-rounded" /> 我的荣誉墙</h2>
-		</div>
-		<p>{honors.length ? `已收录 ${honors.length} 项荣誉` : "把值得记住的时刻挂在这里"}</p>
+		<h2 id="honor-wall-title"><Icon name="material-symbols:auto-awesome-rounded" /> 我的荣誉墙</h2>
+		<p>已收录 {honors.length} 项荣誉</p>
 	</div>
 
 	{honors.length ? (
@@ -36,66 +33,121 @@ const { honors } = Astro.props;
 			</div>
 			{honors.length > 5 && (
 				<nav class="honor-pagination" data-honor-pagination aria-label="荣誉墙分页">
-					<button type="button" data-honor-prev disabled aria-label="上一页">上一页</button>
+					<button type="button" data-honor-prev disabled aria-label="上一页" title="上一页"><Icon name="material-symbols:chevron-left-rounded" /></button>
 					<span data-honor-page aria-live="polite">1 / {Math.ceil(honors.length / 5)}</span>
-					<button type="button" data-honor-next aria-label="下一页">下一页</button>
+					<button type="button" data-honor-next aria-label="下一页" title="下一页"><Icon name="material-symbols:chevron-right-rounded" /></button>
 				</nav>
 			)}
 		</>
 	) : (
-		<div class="honor-empty">
-			<div class="honor-empty-icon"><Icon name="material-symbols:auto-awesome-rounded" /></div>
-			<div>
-				<strong>荣誉墙正在等待第一枚勋章</strong>
-				<p>在 <code>src/data/honors.md</code> 中按模板添加奖项，这里会自动生成列表。</p>
-			</div>
-		</div>
+		<p class="honor-empty">暂无荣誉记录。</p>
 	)}
 </section>
 
 <style>
-	.honor-wall { margin-top: 2.8rem; }
-	.about-section-heading { display: flex; align-items: end; justify-content: space-between; gap: 1rem; padding: 0 0.25rem 0.85rem; border-bottom: 1px dashed color-mix(in srgb, var(--deep-text) 16%, transparent); }
-	.about-section-heading span { color: color-mix(in srgb, var(--primary) 70%, var(--deep-text)); font-size: 0.68rem; font-weight: 800; letter-spacing: 0.12em; }
-	.about-section-heading h2 { display: flex; align-items: center; gap: 0.45rem; margin: 0.3rem 0 0; color: var(--deep-text); font-size: 1.45rem; }
-	.about-section-heading h2 :global(svg) { width: 1.15rem; height: 1.15rem; color: var(--primary); }
-	.about-section-heading p { margin: 0; color: color-mix(in srgb, var(--deep-text) 48%, transparent); font-size: 0.72rem; }
-	.honor-list { padding-top: 0.35rem; }
-	.honor-row { display: grid; grid-template-columns: 2rem 8.5rem minmax(0, 1fr) minmax(8rem, auto); align-items: center; gap: 0.8rem; min-height: 3.8rem; padding: 0.6rem 0.35rem; border-bottom: 1px solid color-mix(in srgb, var(--deep-text) 10%, transparent); transition: background 160ms ease, padding 160ms ease; }
+	.honor-wall { margin-top: 44px; }
+	.about-section-heading {
+		display: flex;
+		justify-content: space-between;
+		align-items: baseline;
+		flex-wrap: wrap;
+		gap: 6px 12px;
+		padding-bottom: 14px;
+		border-bottom: 1px solid var(--about-line);
+	}
+	.about-section-heading h2 {
+		display: flex;
+		align-items: center;
+		gap: 8px;
+		margin: 0;
+		font-size: 24px;
+		font-weight: 700;
+	}
+	.about-section-heading h2 :global(svg) { width: 21px; height: 21px; }
+	.about-section-heading p { margin: 0; color: var(--about-muted); font-size: 13px; }
+	.honor-row {
+		display: grid;
+		grid-template-columns: 32px 118px minmax(0, 1fr) auto;
+		align-items: center;
+		gap: 12px;
+		min-height: 59px;
+		padding: 9px 4px;
+		border-bottom: 1px solid var(--about-line);
+	}
 	.honor-row[hidden] { display: none; }
-	.honor-row:first-child { border-top: 1px solid color-mix(in srgb, var(--deep-text) 10%, transparent); }
-	.honor-row:hover { padding-right: 0.7rem; padding-left: 0.7rem; border-color: color-mix(in srgb, var(--primary) 25%, transparent); border-radius: 0.55rem; background: color-mix(in srgb, var(--primary) 5%, transparent); }
-	.honor-index { color: color-mix(in srgb, var(--primary) 72%, var(--deep-text)); font-size: 0.62rem; font-weight: 850; letter-spacing: 0.08em; }
-	.honor-date { color: color-mix(in srgb, var(--deep-text) 54%, transparent); font-size: 0.72rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+	.honor-row:hover { background: color-mix(in srgb, var(--primary) 4%, transparent); }
+	.honor-index {
+		color: var(--primary);
+		font-size: 12px;
+		font-weight: 700;
+		font-variant-numeric: tabular-nums;
+	}
+	.honor-date { color: var(--about-muted); font-size: 13px; }
 	.honor-main { min-width: 0; }
-	.honor-main h3 { margin: 0; overflow: hidden; color: var(--deep-text); font-size: 0.86rem; font-weight: 750; line-height: 1.45; text-overflow: ellipsis; white-space: nowrap; }
-	.honor-issuer { display: block; margin-top: 0.12rem; overflow: hidden; color: color-mix(in srgb, var(--deep-text) 43%, transparent); font-size: 0.64rem; line-height: 1.35; text-overflow: ellipsis; white-space: nowrap; }
-	.honor-award { justify-self: end; padding: 0.2rem 0.5rem; border: 1px solid color-mix(in srgb, var(--primary) 20%, transparent); border-radius: 999px; color: color-mix(in srgb, var(--primary) 74%, var(--deep-text)); background: color-mix(in srgb, var(--primary) 6%, transparent); font-size: 0.62rem; white-space: nowrap; }
-	.honor-pagination { display: flex; align-items: center; justify-content: center; gap: 0.7rem; padding-top: 0.9rem; color: color-mix(in srgb, var(--deep-text) 50%, transparent); font-size: 0.68rem; }
-	.honor-pagination button { padding: 0.28rem 0.65rem; border: 1px solid color-mix(in srgb, var(--deep-text) 13%, transparent); border-radius: 999px; color: color-mix(in srgb, var(--deep-text) 68%, transparent); background: color-mix(in srgb, var(--card-bg) 45%, transparent); cursor: pointer; transition: color 160ms ease, border-color 160ms ease, background 160ms ease; }
-	.honor-pagination button:hover:not(:disabled) { border-color: color-mix(in srgb, var(--primary) 35%, transparent); color: var(--primary); background: color-mix(in srgb, var(--primary) 6%, transparent); }
-	.honor-pagination button:disabled { cursor: default; opacity: 0.38; }
-	.honor-empty { display: flex; align-items: center; gap: 0.8rem; margin-top: 1rem; padding: 1rem; border: 1px dashed color-mix(in srgb, var(--primary) 28%, transparent); border-radius: 1rem; color: color-mix(in srgb, var(--deep-text) 68%, transparent); background: color-mix(in srgb, var(--primary) 5%, transparent); }
-	.honor-empty-icon { display: grid; flex: 0 0 auto; place-items: center; width: 2.4rem; aspect-ratio: 1; border-radius: 0.75rem; color: var(--primary); background: color-mix(in srgb, var(--primary) 12%, transparent); }
-	.honor-empty-icon :global(svg) { width: 1.3rem; height: 1.3rem; }
-	.honor-empty strong { color: var(--deep-text); font-size: 0.85rem; }
-	.honor-empty p { margin: 0.25rem 0 0; font-size: 0.72rem; line-height: 1.6; }
-	.honor-empty code { color: var(--primary); font-size: 0.68rem; }
-	@media (max-width: 767px) {
-		.about-section-heading { align-items: flex-start; flex-direction: column; gap: 0.4rem; }
-		.honor-row { grid-template-columns: 1.6rem 5.4rem minmax(0, 1fr); gap: 0.45rem; min-height: 3.5rem; }
-		.honor-award { grid-column: 3; justify-self: start; margin-top: -0.2rem; }
+	.honor-main h3 {
+		margin: 0;
+		font-size: 15px;
+		font-weight: 650;
+		line-height: 1.5;
+		overflow-wrap: anywhere;
+	}
+	.honor-issuer { display: block; margin-top: 3px; color: var(--about-muted); font-size: 12px; }
+	.honor-award {
+		justify-self: end;
+		padding: 3px 9px;
+		border: 1px solid var(--about-line);
+		border-radius: 6px;
+		background: color-mix(in srgb, var(--primary) 7%, transparent);
+		color: var(--primary);
+		font-size: 12px;
+		white-space: nowrap;
+	}
+	.honor-pagination {
+		display: flex;
+		justify-content: center;
+		align-items: center;
+		gap: 7px;
+		margin-top: 13px;
+		color: var(--about-muted);
+		font-size: 13px;
+		font-variant-numeric: tabular-nums;
+	}
+	.honor-pagination span { min-width: 48px; text-align: center; }
+	.honor-pagination button {
+		display: grid;
+		place-items: center;
+		width: 42px;
+		height: 40px;
+		border: 1px solid var(--about-line);
+		border-radius: 6px;
+		color: var(--primary);
+		background: color-mix(in srgb, var(--card-bg) 65%, transparent);
+		cursor: pointer;
+	}
+	.honor-pagination button:hover:not(:disabled) {
+		background: color-mix(in srgb, var(--primary) 12%, var(--card-bg));
+	}
+	.honor-pagination button:disabled { cursor: default; opacity: .42; }
+	.honor-pagination button :global(svg) { width: 22px; height: 22px; }
+	.honor-empty { margin: 12px 0; color: var(--about-muted); }
+	@media (max-width: 680px) {
+		.honor-wall { margin-top: 30px; }
+		.about-section-heading h2 { font-size: 21px; }
+		.honor-row { grid-template-columns: 24px minmax(0, 1fr) auto; gap: 4px 8px; min-height: 70px; }
+		.honor-main { grid-column: 2 / -1; grid-row: 2; }
+		.honor-index, .honor-date, .honor-award { grid-row: 1; }
+		.honor-main h3 { font-size: 14px; }
 	}
 </style>
 
-<script is:inline>
+<script>
 	const setupHonorPagination = () => {
-		document.querySelectorAll("[data-honor-pagination]").forEach((pagination) => {
+		document.querySelectorAll<HTMLElement>("[data-honor-pagination]").forEach((pagination) => {
 			if (pagination.dataset.initialized === "true") return;
 			const wall = pagination.closest(".honor-wall");
-			const rows = Array.from(wall?.querySelectorAll("[data-honor-row]") ?? []);
-			const previous = pagination.querySelector("[data-honor-prev]");
-			const next = pagination.querySelector("[data-honor-next]");
+			const rows = Array.from(wall?.querySelectorAll<HTMLElement>("[data-honor-row]") ?? []);
+			const previous = pagination.querySelector<HTMLButtonElement>("[data-honor-prev]");
+			const next = pagination.querySelector<HTMLButtonElement>("[data-honor-next]");
 			const pageLabel = pagination.querySelector("[data-honor-page]");
 			const pageSize = 5;
 			const pageCount = Math.ceil(rows.length / pageSize);

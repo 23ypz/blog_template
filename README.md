@@ -1,12 +1,14 @@
 # 个人博客模板
 
-基于 Astro、Svelte、Tailwind CSS 和 Fuwari 的个人博客框架。保留首页大头像、动态背景、文章、心情日历与日记、音乐播放器、友链、荣誉墙、小游戏、深浅主题、搜索和可选后台。
+基于 Astro、Svelte、Tailwind CSS 和 Fuwari 的个人博客框架。包含首页介绍、背景轮播、文章、心情日历与日记、音乐播放器、相册、友链、荣誉墙、深浅主题、搜索和可选后台。
 
 此版本使用示例身份和内容，不附带个人音频、私人头像、真实联系方式或已连接的留言服务。
 
 模板仓库：[23ypz/blog_template](https://github.com/23ypz/blog_template)。请使用模板创建或复制到自己的仓库后部署。
 
 **第一次使用：请从 [从零部署完整指南](docs/DEPLOYMENT.zh-CN.md) 开始。** 按顺序完成创建自己的 GitHub 仓库、本地预览、Cloudflare Pages 上线、后台管理，以及音乐、日记、友链、荣誉墙和留言服务配置；附常见错误排查与上线验收清单。
+
+想用 AI 把自己的想法复现成博客，请继续阅读 [用 AI 复现和定制自己的博客](docs/AI_RECREATION.zh-CN.md)。这份指南包含需求整理、脱敏、分步改代码、截图参考、报错排查和上线验收，不要求把密码或私人资料发给 AI。
 
 同一份完整教程已作为公开文章放入 [src/content/posts/blog-deployment-guide.md](src/content/posts/blog-deployment-guide.md)，部署后可在首页、文章总览或 `/posts/blog-deployment-guide/` 阅读。后续修改教程时，请同步更新文档版和文章版。
 
@@ -38,11 +40,11 @@ corepack pnpm preview
 | 关于页面的城市、专业、兴趣和介绍 | `src/pages/about.astro` |
 | 首页兴趣标签 | `src/components/HomeHero.astro` |
 | 文章、日记 | `src/content/posts/`、`src/content/diary/` |
-| 荣誉墙、友链、歌单、留言板配置 | `src/data/` |
+| 个人资料、相册、首页背景、荣誉墙、友链、歌单、留言板配置 | `src/data/` |
 | 随机语录 | `src/data/quotes.ts` |
 | 示例头像和背景 | `public/images/avatar.svg`、`public/images/banner.svg` |
 
-[完整部署指南](docs/DEPLOYMENT.zh-CN.md) · [写作与使用文档](docs/USAGE.zh-CN.md) · [文章与日记格式](docs/CONTENT_GUIDE.md) · [后台配置](docs/admin-deployment.md) · [模板清理说明](docs/TEMPLATE_REVIEW.md)
+[完整部署指南](docs/DEPLOYMENT.zh-CN.md) · [AI 复现指南](docs/AI_RECREATION.zh-CN.md) · [写作与使用文档](docs/USAGE.zh-CN.md) · [文章与日记格式](docs/CONTENT_GUIDE.md) · [后台配置](docs/admin-deployment.md) · [模板清理说明](docs/TEMPLATE_REVIEW.md)
 
 ## 部署到 Cloudflare Pages
 

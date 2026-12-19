@@ -1,6 +1,8 @@
 ---
 import { Icon } from "astro-icon/components";
 import type { MusicTrack } from "../utils/music";
+import backgrounds from "../data/home-backgrounds.json";
+import "../styles/music-room.css";
 
 interface Props {
 	compact?: boolean;
@@ -8,14 +10,17 @@ interface Props {
 }
 
 const { compact = false, tracks = [] } = Astro.props;
+const defaultCover = "/images/demo-banner.png";
+const art = [backgrounds.images[0]?.src, "/images/demo-banner.png", ...backgrounds.images.slice(1).map(image => image.src)];
+const roomTracks = tracks.map((track, index) => ({ ...track, cover: track.cover || art[index % art.length] || defaultCover }));
 ---
 
-<music-player class:list={[compact ? "music-player-compact" : "music-player-page", "music-player"]} data-mode={compact ? "compact" : "page"} data-tracks={JSON.stringify(tracks)}>
+<music-player class:list={[compact ? "music-player-compact" : "music-player-page", "music-player"]} data-mode={compact ? "compact" : "page"} data-tracks={JSON.stringify(roomTracks)}>
 	{compact ? (
 		<div class="mini-player-shell">
 			<div class="mini-player-disc" aria-hidden="true"><Icon name="material-symbols:music-note-rounded" /></div>
 			<div class="mini-player-info">
-				<span>NOW PLAYING</span>
+				<span>正在播放</span>
 				<strong data-current-title>还没有选择歌曲</strong>
 				<small data-current-artist>去音乐页挑选喜欢的音乐</small>
 			</div>
@@ -36,85 +41,69 @@ const { compact = false, tracks = [] } = Astro.props;
 			<input class="mini-player-seek" data-seek type="range" min="0" max="1000" step="1" value="0" aria-label="歌曲进度" disabled />
 		</div>
 	) : (
-		<div class="music-page-shell">
-			<header class="music-page-heading">
-				<div class="music-heading-mark"><Icon name="material-symbols:headphones-rounded" /></div>
-				<div>
-					<p>music</p>
-					<h1>来听首音乐吧~</h1>
+		<dialog class="listening" aria-label="沉浸播放"></dialog>
+		<div class="music-room">
+			<section class="turntable" aria-label="音乐播放器">
+				<button class="sleeve" data-action="expand" title="进入沉浸模式" aria-label="进入沉浸模式">
+					<span class="vinyl"></span>
+					<img data-current-cover src={roomTracks[0]?.cover || defaultCover} alt="" />
+					<Icon name="material-symbols:fullscreen-rounded" />
+				</button>
+				<button class="exit-room" data-action="exit" title="返回唱机" aria-label="返回唱机"><Icon name="material-symbols:keyboard-arrow-down-rounded" /></button>
+				<div class="song-copy">
+					<h1 data-current-title></h1><p data-current-artist></p>
+					<canvas width="840" height="112" aria-hidden="true"></canvas>
 				</div>
-			</header>
-
-			<section class="music-now-playing" aria-label="当前播放">
-				<div class="music-now-disc"><Icon name="material-symbols:music-note-rounded" /></div>
-				<div class="music-now-copy">
-					<span>NOW PLAYING</span>
-					<strong data-current-title>选择一首歌开始播放</strong>
-					<small data-current-artist>你的私人音乐收藏</small>
+				<div class="song-tools">
+					<button data-action="favorite-current" aria-label="收藏当前歌曲" title="收藏当前歌曲"><Icon class="heart-outline" name="material-symbols:favorite-outline-rounded" /><Icon class="heart-filled" name="material-symbols:favorite-rounded" /></button>
+					<label><Icon name="material-symbols:volume-up-rounded" /><input data-volume type="range" min="0" max="100" value="35" aria-label="音量" /></label>
 				</div>
-				<div class="music-main-controls">
-					<button class="music-skip-control" data-action="previous-track" type="button" aria-label="上一首" title="上一首" disabled><Icon name="material-symbols:skip-previous-rounded" /></button>
-					<button class="music-main-control" data-action="toggle" type="button" aria-label="播放音乐" disabled>
-						<Icon name="material-symbols:play-arrow-rounded" data-play-icon />
-						<Icon name="material-symbols:pause-rounded" data-pause-icon />
-					</button>
-					<button class="music-skip-control" data-action="next-track" type="button" aria-label="下一首" title="下一首" disabled><Icon name="material-symbols:skip-next-rounded" /></button>
+				<div class="room-seek"><time data-current-time>0:00</time><input data-seek type="range" min="0" max="1000" value="0" aria-label="播放进度" disabled /><time data-duration>0:00</time></div>
+				<div class="transport">
+					<button data-action="set-mode" data-play-mode="shuffle" title="随机播放" aria-label="随机播放"><Icon name="material-symbols:shuffle-rounded" /></button>
+					<button data-action="previous-track" aria-label="上一首" title="上一首"><Icon name="material-symbols:skip-previous-rounded" /></button>
+					<button class="music-main-control" data-action="toggle" aria-label="播放音乐"><Icon name="material-symbols:play-arrow-rounded" data-play-icon /><Icon name="material-symbols:pause-rounded" data-pause-icon /></button>
+					<button data-action="next-track" aria-label="下一首" title="下一首"><Icon name="material-symbols:skip-next-rounded" /></button>
+					<button data-action="set-mode" data-play-mode="single" title="单曲循环" aria-label="单曲循环"><Icon name="material-symbols:repeat-one-rounded" /></button>
 				</div>
-				<div class="music-playback-modes" role="group" aria-label="播放模式">
-					<button type="button" data-action="set-mode" data-play-mode="list" aria-pressed="true"><Icon name="material-symbols:repeat-rounded" />列表循环</button>
-					<button type="button" data-action="set-mode" data-play-mode="single" aria-pressed="false"><Icon name="material-symbols:repeat-one-rounded" />单曲循环</button>
-					<button type="button" data-action="set-mode" data-play-mode="shuffle" aria-pressed="false"><Icon name="material-symbols:shuffle-rounded" />随机播放</button>
-				</div>
-				<label class="music-volume-control" title="调整音量">
-					<Icon name="material-symbols:volume-up-rounded" />
-					<span>音量</span>
-					<input data-volume type="range" min="0" max="100" step="1" value="35" aria-label="音量" />
-					<output data-volume-value>35%</output>
-				</label>
-			<div class="music-progress-row">
-				<time data-current-time>0:00</time>
-				<input data-seek type="range" min="0" max="1000" value="0" aria-label="播放进度" disabled />
-				<time data-duration>0:00</time>
-			</div>
+				<button class="queue-toggle" data-action="queue" title="播放列表" aria-label="播放列表"><Icon name="material-symbols:queue-music-rounded" />播放列表</button>
+				<p data-error role="status" hidden></p>
 			</section>
-
-			<section class="music-library" aria-labelledby="music-library-title">
-				<div class="music-section-heading">
-					<div><span>YOUR COLLECTION</span><h2 id="music-library-title">我的歌单 <small data-track-count>{tracks.length} 首</small></h2></div>
-				</div>
-				<ol class="music-track-list" data-track-list>
-					{tracks.map((track, index) => (
-						<li class="music-track-row" data-track-id={track.id} hidden={index >= 10}>
-							<span class="music-track-number">{String(index + 1).padStart(2, "0")}</span>
-							<button class="music-track-play" data-action="play-track" data-track-id={track.id} type="button" aria-label={`播放 ${track.title}`}>
-								<Icon name="material-symbols:play-arrow-rounded" data-row-play-icon />
-								<Icon name="material-symbols:pause-rounded" data-row-pause-icon />
+			<section class="library" aria-label="我的歌单">
+				<header>
+					<h2>我的歌单</h2><small data-track-count></small>
+					<button data-action="search" title="搜索" aria-label="搜索"><Icon name="material-symbols:search-rounded" /></button>
+					<button data-action="filter" aria-pressed="false" title="只看收藏" aria-label="只看收藏"><Icon class="heart-outline" name="material-symbols:favorite-outline-rounded" /><Icon class="heart-filled" name="material-symbols:favorite-rounded" /></button>
+					<button class="queue-close" data-action="queue" title="关闭歌单" aria-label="关闭歌单"><Icon name="material-symbols:close-rounded" /></button>
+				</header>
+				<input data-search hidden type="search" placeholder="搜索歌曲或歌手" aria-label="搜索歌曲或歌手" />
+				<ol>
+					{roomTracks.map((track,index) => (
+						<li class="music-track-row" data-track-id={track.id}>
+							<button data-action="play-track" data-track-id={track.id}>
+								<span class="number">{String(index+1).padStart(2,"0")}</span>
+								<Icon name="material-symbols:graphic-eq-rounded" />
+								<img src={track.cover} alt="" loading="lazy" />
+								<span class="song-info"><strong>{track.title}</strong><small>{track.artist}</small></span>
 							</button>
-							<span class="music-track-info"><strong>{track.title}</strong><small>{track.artist}</small></span>
-							<span class="music-track-state">正在播放</span>
+							<button data-action="favorite" data-track-id={track.id} title="收藏"><Icon class="heart-outline" name="material-symbols:favorite-outline-rounded" /><Icon class="heart-filled" name="material-symbols:favorite-rounded" /></button>
 						</li>
 					))}
 				</ol>
-				{tracks.length > 10 && (
-					<nav class="music-pagination" data-music-pagination aria-label="歌单分页">
-						<button type="button" data-action="previous-page" disabled>上一页</button>
-						<span data-page-label aria-live="polite">1 / {Math.ceil(tracks.length / 10)}</span>
-						<button type="button" data-action="next-page">下一页</button>
-					</nav>
-				)}
-				<p class="music-empty" data-empty-state hidden={tracks.length > 0}>歌单暂时还没有歌曲。</p>
-				<p class="music-error" data-error role="status" hidden></p>
+				<p data-empty-state hidden></p>
 			</section>
 		</div>
 	)}
 </music-player>
 
 <script>
-	type Track = { id: string; title: string; artist: string; url: string };
+	type Track = { id: string; title: string; artist: string; url: string; cover?: string };
 	type PlayMode = "list" | "single" | "shuffle";
 	const pageSize = 10;
 	type MusicState = {
 		audio: HTMLAudioElement;
+		analyser?: AnalyserNode;
+		context?: AudioContext;
 		tracks: Track[];
 		currentId: string;
 		playing: boolean;
@@ -124,16 +113,16 @@ const { compact = false, tracks = [] } = Astro.props;
 	};
 	const getStoredVolume = () => {
 		try {
-			const value = Number(localStorage.getItem("blog-music-volume"));
+			const value = Number(localStorage.getItem("yyn-music-volume") ?? "0.35");
 			return Number.isFinite(value) ? Math.max(0, Math.min(1, value)) : 0.35;
 		} catch {
 			return 0.35;
 		}
 	};
-	const musicWindow = window as Window & { __blogMusicState?: MusicState };
-	const persistentAudio = document.getElementById("blog-global-audio");
+	const musicWindow = window as Window & { __yynMusicState?: MusicState };
+	const persistentAudio = document.getElementById("yyn-global-audio");
 	// Keep the media element outside Swup's page containers so playback survives navigation.
-	const musicState = musicWindow.__blogMusicState ??= {
+	const musicState = musicWindow.__yynMusicState ??= {
 		audio: persistentAudio instanceof HTMLAudioElement ? persistentAudio : new Audio(),
 		tracks: [],
 		currentId: "",
@@ -154,6 +143,8 @@ const { compact = false, tracks = [] } = Astro.props;
 		private get playMode() { return musicState.playMode; }
 		private set playMode(value: PlayMode) { musicState.playMode = value; }
 		private currentPage = 0;
+		private filter = "all";
+		private favorites = new Set<string>();
 		private isSeeking = false;
 		private pendingSeekValue: number | null = null;
 
@@ -161,6 +152,7 @@ const { compact = false, tracks = [] } = Astro.props;
 			musicState.owner?.detachListeners();
 			musicState.owner = this;
 			this.tracks = this.readTracks();
+			try { this.favorites = new Set(JSON.parse(localStorage.getItem("yyn-music-favorites") || "[]")); } catch { this.favorites = new Set(); }
 			if (!this.tracks.some((track) => track.id === this.currentId)) this.currentId = this.tracks[0]?.id || "";
 			this.currentPage = Math.max(0, Math.floor(this.tracks.findIndex((track) => track.id === this.currentId) / pageSize));
 			this.playing = !this.audio.paused;
@@ -178,11 +170,12 @@ const { compact = false, tracks = [] } = Astro.props;
 			this.audio.addEventListener("error", this.showAudioError);
 			const seek = this.querySelector<HTMLInputElement>("[data-seek]");
 			seek?.addEventListener("pointerdown", this.startSeeking);
-			seek?.addEventListener("input", this.seek);
 			seek?.addEventListener("pointerup", this.finishSeeking);
-			seek?.addEventListener("pointercancel", this.finishSeeking);
+			seek?.addEventListener("input", this.seek);
+			seek?.addEventListener("pointercancel", this.cancelSeeking);
 			seek?.addEventListener("change", this.finishSeeking);
 			this.querySelectorAll<HTMLInputElement>("[data-volume]").forEach((input) => input.addEventListener("input", this.updateVolume));
+			this.querySelector<HTMLInputElement>("[data-search]")?.addEventListener("input", this.updateList);
 		}
 
 		private detachListeners() {
@@ -195,11 +188,12 @@ const { compact = false, tracks = [] } = Astro.props;
 			this.audio.removeEventListener("error", this.showAudioError);
 			const seek = this.querySelector<HTMLInputElement>("[data-seek]");
 			seek?.removeEventListener("pointerdown", this.startSeeking);
-			seek?.removeEventListener("input", this.seek);
 			seek?.removeEventListener("pointerup", this.finishSeeking);
-			seek?.removeEventListener("pointercancel", this.finishSeeking);
+			seek?.removeEventListener("input", this.seek);
+			seek?.removeEventListener("pointercancel", this.cancelSeeking);
 			seek?.removeEventListener("change", this.finishSeeking);
 			this.querySelectorAll<HTMLInputElement>("[data-volume]").forEach((input) => input.removeEventListener("input", this.updateVolume));
+			this.querySelector<HTMLInputElement>("[data-search]")?.removeEventListener("input", this.updateList);
 		}
 
 		private readTracks(): Track[] {
@@ -223,9 +217,11 @@ const { compact = false, tracks = [] } = Astro.props;
 			});
 			this.updateTrackHighlight();
 			this.updatePagination();
+			this.updateList();
 		}
 
 		private updatePagination() {
+			if (this.dataset.mode === "page") return;
 			this.querySelectorAll<HTMLElement>(".music-track-row").forEach((row, index) => {
 				row.hidden = Math.floor(index / pageSize) !== this.currentPage;
 			});
@@ -256,9 +252,20 @@ const { compact = false, tracks = [] } = Astro.props;
 			this.querySelectorAll<HTMLElement>("[data-current-artist]").forEach((node) => {
 				node.textContent = track?.artist || (this.tracks.length ? "你的私人音乐收藏" : "去音乐页挑选喜欢的音乐");
 			});
+			const cover = this.querySelector<HTMLImageElement>("[data-current-cover]");
+			if (cover && track && cover.getAttribute("src") !== track.cover) {
+				cover.src = track.cover || "/images/demo-banner.png";
+				if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+					cover.animate([{opacity:0},{opacity:1}], {duration:500});
+					this.querySelector(".vinyl")?.animate([{translate:"0"},{translate:"-34%"},{translate:"0"}], {duration:650});
+				}
+			}
+			const heart = this.querySelector<HTMLButtonElement>("[data-action='favorite-current']");
+			heart?.setAttribute("aria-pressed", String(!!track && this.favorites.has(track.id)));
 			this.querySelectorAll<HTMLButtonElement>("[data-action='toggle']").forEach((button) => button.setAttribute("aria-label", this.playing ? "暂停音乐" : "播放音乐"));
 			this.classList.toggle("is-playing", this.playing);
 			this.updateTrackHighlight();
+			this.updateList();
 		}
 
 		private updateTrackHighlight() {
@@ -282,6 +289,7 @@ const { compact = false, tracks = [] } = Astro.props;
 			}
 			this.updateCurrentLabels(track);
 			this.showError("");
+			void musicState.context?.resume();
 			try {
 				await this.audio.play();
 			} catch (error) {
@@ -306,8 +314,28 @@ const { compact = false, tracks = [] } = Astro.props;
 			}
 			if (button.dataset.action === "previous-track") this.playAdjacent(-1);
 			if (button.dataset.action === "next-track") this.skipNext();
+			if (button.dataset.action === "favorite-current") this.toggleFavorite(this.currentId);
+			if (button.dataset.action === "favorite" && id) this.toggleFavorite(id);
+			if (button.dataset.action === "filter") {
+				this.filter = this.filter === "all" ? "favorites" : "all";
+				button.setAttribute("aria-pressed", String(this.filter === "favorites"));
+				this.updateList();
+			}
+			if (button.dataset.action === "search") {
+				const input = this.querySelector<HTMLInputElement>("[data-search]")!;
+				input.hidden = !input.hidden;
+				if (input.hidden) { input.value = ""; this.updateList(); }
+				else input.focus();
+			}
+			if (button.dataset.action === "expand") {
+				const dialog = this.querySelector("dialog")!;
+				if (dialog.open) dialog.close();
+				else this.openRoom();
+			}
+			if (button.dataset.action === "exit") this.querySelector("dialog")?.close();
+			if (button.dataset.action === "queue") this.showQueue(button.classList.contains("queue-toggle"));
 			if (button.dataset.action === "set-mode") {
-				const mode = button.dataset.playMode;
+				const mode = button.dataset.playMode === this.playMode ? "list" : button.dataset.playMode;
 				if (mode === "list" || mode === "single" || mode === "shuffle") {
 					this.playMode = mode;
 					this.querySelectorAll<HTMLButtonElement>("[data-action='set-mode']").forEach((option) => {
@@ -325,6 +353,106 @@ const { compact = false, tracks = [] } = Astro.props;
 			}
 		};
 
+		private updateList = () => {
+			const query = this.querySelector<HTMLInputElement>("[data-search]")?.value.trim().toLocaleLowerCase() || "";
+			let shown = 0;
+			this.querySelectorAll<HTMLElement>(".music-track-row").forEach((row) => {
+				const track = this.tracks.find((item) => item.id === row.dataset.trackId);
+				if (!track) return;
+				const visible = (this.filter === "all" || this.filter === "favorites" && this.favorites.has(track.id)) && (!query || `${track.title} ${track.artist}`.toLocaleLowerCase().includes(query));
+				row.hidden = !visible;
+				if (visible) shown++;
+				const favorite = row.querySelector<HTMLButtonElement>("[data-action='favorite']");
+				favorite?.setAttribute("aria-pressed", String(this.favorites.has(track.id)));
+				favorite?.setAttribute("aria-label", `${this.favorites.has(track.id) ? "取消收藏" : "收藏"} ${track.title}`);
+			});
+			const count = this.querySelector<HTMLElement>("[data-track-count]");
+			if (count) count.textContent = `${shown} 首歌曲`;
+			const empty = this.querySelector<HTMLElement>("[data-empty-state]");
+			if (empty) { empty.hidden = shown > 0; empty.textContent = this.tracks.length ? "没有找到符合条件的歌曲。" : "这里暂时还没有歌曲。"; }
+		};
+
+		private toggleFavorite(id: string) {
+			if (!id) return;
+			if (this.favorites.has(id)) this.favorites.delete(id);
+			else this.favorites.add(id);
+			try { localStorage.setItem("yyn-music-favorites", JSON.stringify([...this.favorites])); } catch {}
+			this.updateCurrentLabels();
+		};
+
+		private frame = 0;
+
+		private openRoom() {
+			const dialog = this.querySelector("dialog")!;
+			const room = this.querySelector<HTMLElement>(".music-room")!;
+			this.style.minHeight = this.offsetHeight + "px";
+			const rect = room.querySelector("img")!.getBoundingClientRect();
+			dialog.append(room);
+			const sleeve = room.querySelector<HTMLButtonElement>(".sleeve")!;
+			sleeve.setAttribute("aria-label", "返回唱机");
+			sleeve.title = "返回唱机";
+			dialog.showModal();
+			room.querySelector<HTMLButtonElement>(".exit-room")?.focus();
+			dialog.oncancel = event => {
+				if (room.classList.contains("show-list")) {
+					event.preventDefault();
+					this.showQueue(false);
+				}
+			};
+			dialog.onclose = () => {
+				cancelAnimationFrame(this.frame);
+				room.classList.remove("show-list");
+				room.querySelector<HTMLElement>(".turntable")!.inert = false;
+				this.append(room);
+				sleeve.title = "进入沉浸模式";
+				sleeve.setAttribute("aria-label", sleeve.title);
+				this.style.minHeight = "";
+				this.querySelector<HTMLButtonElement>(".sleeve")?.focus({preventScroll:true});
+			};
+			if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+
+				dialog.animate([{clipPath: `inset(${rect.top}px ${innerWidth-rect.right}px ${innerHeight-rect.bottom}px ${rect.left}px round 6px)`}, {clipPath:"inset(0)"}], { duration: 460, easing:"cubic-bezier(.22,.75,.27,1)" });
+				this.drawSpectrum();
+			}
+		}
+
+		private showQueue(open: boolean) {
+			this.querySelector(".music-room")?.classList.toggle("show-list", open);
+			this.querySelector<HTMLElement>(".turntable")!.inert = open;
+			this.querySelector<HTMLButtonElement>(open ? ".queue-close" : ".queue-toggle")?.focus();
+		}
+
+		private drawSpectrum() {
+			// A media element can only have one Web Audio source, including across Swup visits.
+			try {
+				if (!musicState.analyser) {
+					const context = new AudioContext();
+					const analyser = context.createAnalyser();
+					analyser.fftSize = 512;
+					context.createMediaElementSource(this.audio).connect(analyser).connect(context.destination);
+					musicState.context = context;
+					musicState.analyser = analyser;
+				}
+				const analyser = musicState.analyser;
+				void musicState.context?.resume();
+				const bins = new Uint8Array(analyser.frequencyBinCount);
+				const pen = this.querySelector("canvas")!.getContext("2d")!;
+				const draw = () => {
+					if (!this.isConnected || !this.querySelector("dialog")?.open) return;
+					analyser.getByteFrequencyData(bins);
+					pen.clearRect(0,0,840,112);
+					pen.fillStyle = "#caf1ff";
+					for (let i=0; i<84; i++) {
+						const h = 5 + bins[i] * .37;
+						pen.globalAlpha = 1 - i / 130;
+						pen.fillRect(i*10,56-h/2,5,h);
+					}
+					this.frame = requestAnimationFrame(draw);
+				};
+				draw();
+			} catch { /* Native playback remains available without Web Audio. */ }
+		}
+
 		private updatePlayingState = () => {
 			this.playing = !this.audio.paused;
 			this.updateCurrentLabels();
@@ -337,7 +465,7 @@ const { compact = false, tracks = [] } = Astro.props;
 			if (!Number.isFinite(value)) return;
 			musicState.volume = Math.max(0, Math.min(1, value / 100));
 			this.audio.volume = musicState.volume;
-			try { localStorage.setItem("blog-music-volume", String(musicState.volume)); } catch {}
+			try { localStorage.setItem("yyn-music-volume", String(musicState.volume)); } catch {}
 			this.updateVolumeControls();
 		};
 
@@ -382,22 +510,25 @@ const { compact = false, tracks = [] } = Astro.props;
 		}
 
 		private updateProgress = () => {
-			const duration = this.audio.duration || 0;
+			const duration = Number.isFinite(this.audio.duration) ? this.audio.duration : 0;
 			const progress = duration ? this.audio.currentTime / duration : 0;
 			const seek = this.querySelector<HTMLInputElement>("[data-seek]");
 			if (seek) {
 				seek.disabled = !duration;
-				if (!this.isSeeking && document.activeElement !== seek) seek.value = String(Math.round(progress * 1000));
+				if (!this.isSeeking) seek.value = String(Math.round(progress * 1000));
 			}
 			const current = this.querySelector<HTMLElement>("[data-current-time]");
 			const total = this.querySelector<HTMLElement>("[data-duration]");
-			if (current) current.textContent = this.formatTime(this.audio.currentTime);
+			if (current) current.textContent = this.formatTime(this.isSeeking && this.pendingSeekValue !== null ? this.pendingSeekValue / 1000 * duration : this.audio.currentTime);
 			if (total) total.textContent = this.formatTime(duration);
 		};
 
-		private startSeeking = () => {
+		private startSeeking = (event: Event) => {
 			this.isSeeking = true;
 			this.pendingSeekValue = null;
+			if (event instanceof PointerEvent && event.currentTarget instanceof HTMLInputElement) {
+				try { event.currentTarget.setPointerCapture(event.pointerId); } catch {}
+			}
 		};
 
 		private seek = (event: Event) => {
@@ -406,19 +537,28 @@ const { compact = false, tracks = [] } = Astro.props;
 			if (!Number.isFinite(duration) || duration <= 0) return;
 			const value = Math.max(0, Math.min(1000, Number(input.value)));
 			if (!Number.isFinite(value)) return;
+			this.isSeeking = true;
 			this.pendingSeekValue = value;
-			if (!this.isSeeking) this.commitSeek(duration);
+			this.updateProgress();
 		};
 
 		private finishSeeking = (event: Event) => {
-			this.seek(event);
+			const input = event.currentTarget as HTMLInputElement;
+			this.pendingSeekValue = Number(input.value);
 			const duration = this.audio.duration;
-			if (Number.isFinite(duration) && duration > 0) this.commitSeek(duration);
+			if (Number.isFinite(duration) && duration > 0 && Number.isFinite(this.pendingSeekValue)) this.commitSeek(duration);
+		};
+
+		private cancelSeeking = () => {
+			this.isSeeking = false;
+			this.pendingSeekValue = null;
+			this.updateProgress();
 		};
 
 		private commitSeek(duration: number) {
 			if (this.pendingSeekValue === null) return;
-			this.audio.currentTime = (this.pendingSeekValue / 1000) * duration;
+			const target = Math.max(0, Math.min(duration - Math.min(2, duration / 2), this.pendingSeekValue / 1000 * duration));
+			this.audio.currentTime = target;
 			this.pendingSeekValue = null;
 			this.isSeeking = false;
 			this.updateProgress();
@@ -464,77 +604,9 @@ const { compact = false, tracks = [] } = Astro.props;
 	.music-player.is-playing .mini-player-control [data-play-icon], .music-player.is-playing .music-main-control [data-play-icon] { display: none; }
 	.music-player.is-playing .mini-player-control [data-pause-icon], .music-player.is-playing .music-main-control [data-pause-icon] { display: block; }
 	.mini-player-seek { position: absolute; right: 0.7rem; bottom: 0.05rem; left: 0.7rem; width: calc(100% - 1.4rem); height: 0.65rem; accent-color: var(--primary); cursor: pointer; }
-	.music-page-shell { padding: 1.5rem; border: 1px solid color-mix(in srgb, var(--deep-text) 9%, transparent); border-radius: 0.8rem; background: color-mix(in srgb, var(--card-bg) 76%, transparent); }
-	.music-page-heading { display: flex; align-items: center; gap: 1rem; padding-bottom: 1.1rem; border-bottom: 1px dashed color-mix(in srgb, var(--deep-text) 14%, transparent); }
-	.music-heading-mark { display: grid; place-items: center; width: 3.2rem; aspect-ratio: 1; border-radius: 0.75rem; color: var(--primary); background: color-mix(in srgb, var(--primary) 10%, transparent); }
-	.music-heading-mark :global(svg) { width: 1.75rem; height: 1.75rem; }
-	.music-page-heading p, .music-section-heading > div > span { margin: 0; color: var(--primary); font-size: 0.65rem; font-weight: 850; }
-	.music-page-heading h1 { margin: 0.2rem 0; color: var(--deep-text); font-size: 1.65rem; font-weight: 850; }
-	.music-now-playing { position: relative; display: grid; grid-template-columns: 3.8rem minmax(0, 1fr) auto; align-items: center; gap: 1rem; margin-top: 1.2rem; padding: 1.2rem 1.2rem 2.2rem; border: 1px solid color-mix(in srgb, var(--primary) 15%, transparent); border-radius: 0.7rem; background: color-mix(in srgb, var(--primary) 5%, var(--card-bg)); }
-	.music-now-disc { width: 3.8rem; box-shadow: inset 0 0 0 0.35rem color-mix(in srgb, var(--card-bg) 75%, transparent); }
-	.music-now-disc :global(svg) { width: 2rem; height: 2rem; }
-	.music-now-copy strong { font-size: 1rem; }
-	.music-now-copy small { font-size: 0.75rem; }
-	.music-main-controls { display: flex; align-items: center; gap: 0.3rem; }
-	.music-main-control { display: grid; place-items: center; width: 2.8rem; aspect-ratio: 1; border: 0; border-radius: 50%; color: white; background: var(--primary); cursor: pointer; }
-	.music-skip-control { display: grid; place-items: center; width: 2.3rem; aspect-ratio: 1; border: 0; border-radius: 50%; color: var(--primary); background: transparent; cursor: pointer; }
-	.music-skip-control:hover:not(:disabled) { background: color-mix(in srgb, var(--primary) 12%, transparent); }
-	.music-main-control:disabled, .music-skip-control:disabled { opacity: 0.45; cursor: not-allowed; }
-	.music-main-control :global(svg) { width: 1.6rem; height: 1.6rem; }
-	.music-skip-control :global(svg) { width: 1.4rem; height: 1.4rem; }
-	.music-playback-modes { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 0.45rem; margin-top: 0.15rem; }
-	.music-playback-modes button { display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.38rem 0.7rem; border: 1px solid color-mix(in srgb, var(--deep-text) 12%, transparent); border-radius: 999px; color: color-mix(in srgb, var(--deep-text) 65%, transparent); background: color-mix(in srgb, var(--card-bg) 65%, transparent); font-size: 0.7rem; cursor: pointer; transition: border-color 160ms ease, color 160ms ease, background 160ms ease; }
-	.music-playback-modes button:hover { border-color: color-mix(in srgb, var(--primary) 38%, transparent); color: var(--primary); }
-	.music-playback-modes button[aria-pressed="true"] { border-color: color-mix(in srgb, var(--primary) 42%, transparent); color: var(--primary); background: color-mix(in srgb, var(--primary) 12%, var(--card-bg)); font-weight: 750; }
-	.music-playback-modes :global(svg) { width: 1rem; height: 1rem; }
-	.music-volume-control { grid-column: 1 / -1; display: flex; align-items: center; gap: 0.42rem; color: color-mix(in srgb, var(--deep-text) 58%, transparent); font-size: 0.7rem; }
-	.music-volume-control :global(svg) { width: 1rem; height: 1rem; color: var(--primary); }
-	.music-volume-control input { flex: 1; min-width: 5rem; accent-color: var(--primary); cursor: pointer; }
-	.music-volume-control output { min-width: 2.5rem; color: var(--primary); font-size: 0.67rem; font-variant-numeric: tabular-nums; text-align: right; }
-	.music-progress-row { position: absolute; right: 1.2rem; bottom: 0.7rem; left: 1.2rem; display: grid; grid-template-columns: 2.4rem minmax(0, 1fr) 2.4rem; align-items: center; gap: 0.6rem; color: color-mix(in srgb, var(--deep-text) 50%, transparent); font-size: 0.62rem; }
-	.music-progress-row time:last-child { text-align: right; }
-	.music-progress-row input { width: 100%; accent-color: var(--primary); cursor: pointer; }
-	.music-library { margin-top: 1.4rem; }
-	.music-section-heading { display: flex; align-items: end; justify-content: space-between; gap: 1rem; }
-	.music-section-heading h2 { margin: 0.2rem 0 0; color: var(--deep-text); font-size: 1rem; font-weight: 800; }
-	.music-section-heading h2 small { margin-left: 0.35rem; color: color-mix(in srgb, var(--deep-text) 48%, transparent); font-size: 0.7rem; font-weight: 600; }
-	.music-track-list { display: grid; gap: 0.35rem; margin: 0.85rem 0 0; padding: 0; list-style: none; }
-	.music-track-row { display: grid; grid-template-columns: 2rem 2.6rem minmax(0, 1fr) auto; align-items: center; gap: 0.8rem; min-height: 4.1rem; padding: 0.5rem 0.9rem; border: 1px solid color-mix(in srgb, var(--deep-text) 8%, transparent); border-radius: 0.7rem; background: color-mix(in srgb, var(--card-bg) 48%, transparent); transition: border-color 160ms ease, background 160ms ease, transform 160ms ease; }
-	.music-track-row[hidden] { display: none !important; }
-	.music-track-row:hover { transform: translateY(-1px); border-color: color-mix(in srgb, var(--primary) 25%, transparent); }
-	.music-track-row.is-current { border-color: color-mix(in srgb, var(--primary) 28%, transparent); background: color-mix(in srgb, var(--primary) 6%, var(--card-bg)); }
-	.music-track-number { color: color-mix(in srgb, var(--deep-text) 42%, transparent); font-size: 0.72rem; font-variant-numeric: tabular-nums; text-align: center; }
-	.music-track-play { display: grid; place-items: center; width: 2.4rem; height: 2.4rem; border: 1px solid color-mix(in srgb, var(--primary) 22%, transparent); border-radius: 50%; color: var(--primary); background: color-mix(in srgb, var(--primary) 8%, var(--card-bg)); cursor: pointer; transition: color 160ms ease, background 160ms ease; }
-	.music-track-play:hover { color: white; background: var(--primary); }
-	.music-track-play :global(svg) { width: 1.15rem; height: 1.15rem; }
-	.music-track-play [data-row-pause-icon] { display: none; }
-	.music-player.is-playing .music-track-row.is-current .music-track-play [data-row-play-icon] { display: none; }
-	.music-player.is-playing .music-track-row.is-current .music-track-play [data-row-pause-icon] { display: block; }
-	.music-track-info { display: grid; min-width: 0; gap: 0.15rem; }
-	.music-track-info strong { overflow: hidden; color: var(--deep-text); font-size: 0.84rem; font-weight: 760; text-overflow: ellipsis; white-space: nowrap; }
-	.music-track-info small { overflow: hidden; color: color-mix(in srgb, var(--deep-text) 52%, transparent); font-size: 0.68rem; text-overflow: ellipsis; white-space: nowrap; }
-	.music-track-state { color: var(--primary); font-size: 0.67rem; font-weight: 750; white-space: nowrap; visibility: hidden; }
-	.music-player.is-playing .music-track-row.is-current .music-track-state { visibility: visible; }
-	.music-pagination { display: flex; align-items: center; justify-content: center; gap: 0.85rem; margin-top: 1rem; color: color-mix(in srgb, var(--deep-text) 60%, transparent); font-size: 0.72rem; font-variant-numeric: tabular-nums; }
-	.music-pagination button { padding: 0.4rem 0.75rem; border: 1px solid color-mix(in srgb, var(--deep-text) 13%, transparent); border-radius: 999px; color: var(--deep-text); background: color-mix(in srgb, var(--card-bg) 70%, transparent); font-size: 0.7rem; cursor: pointer; }
-	.music-pagination button:hover:not(:disabled) { border-color: color-mix(in srgb, var(--primary) 40%, transparent); color: var(--primary); }
-	.music-pagination button:disabled { opacity: 0.4; cursor: default; }
-	.music-empty { margin: 0.8rem 0 0; padding: 1.4rem; border: 1px dashed color-mix(in srgb, var(--deep-text) 15%, transparent); border-radius: 0.6rem; color: color-mix(in srgb, var(--deep-text) 50%, transparent); font-size: 0.78rem; text-align: center; }
-	.music-error { margin: 0.55rem 0 0; color: #c43f55; font-size: 0.66rem; line-height: 1.5; }
 	@media (max-width: 640px) {
-		.music-page-shell { padding: 1rem; }
-		.music-now-playing { grid-template-columns: 3rem minmax(0, 1fr) auto; gap: 0.7rem; padding: 0.9rem 0.85rem 2rem; }
-		.music-now-disc { width: 3rem; }
-		.music-main-controls { gap: 0.1rem; }
-		.music-main-control { width: 2.4rem; }
-		.music-skip-control { width: 1.8rem; }
-		.music-playback-modes { gap: 0.3rem; }
-		.music-playback-modes button { padding: 0.34rem 0.5rem; font-size: 0.64rem; }
 		.mini-player-shell { grid-template-columns: 2.1rem minmax(0, 1fr) 1.5rem 1.9rem 1.5rem minmax(3.7rem, 4.3rem); gap: 0.25rem; padding-inline: 0.55rem; }
 		.mini-player-volume { gap: 0.18rem; }
 		.mini-player-volume :global(svg) { width: 0.78rem; height: 0.78rem; }
-		.music-track-row { grid-template-columns: 1.5rem 2.4rem minmax(0, 1fr); gap: 0.5rem; padding: 0.45rem 0.55rem; }
-		.music-track-state { display: none; }
-		.music-section-heading { align-items: flex-start; flex-direction: column; gap: 0.25rem; }
 	}
 </style>

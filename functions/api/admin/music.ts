@@ -8,6 +8,13 @@ url: /audio/song.mp3
 ---
 `;
 
+function imageExtension(bytes: Uint8Array): string | null {
+	if (bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) return "jpg";
+	if (bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47 && bytes[4] === 0x0d && bytes[5] === 0x0a && bytes[6] === 0x1a && bytes[7] === 0x0a) return "png";
+	if (String.fromCharCode(...bytes.slice(0, 4)) === "RIFF" && String.fromCharCode(...bytes.slice(8, 12)) === "WEBP") return "webp";
+	return null;
+}
+
 export const onRequestGet = async ({ request, env }: Context) => {
 	if (!(await authenticate(request, env))) return unauthorized();
 	try {
@@ -25,9 +32,18 @@ export const onRequestPost = async ({ request, env }: Context) => {
 			const form = await request.formData();
 			const upload = form.get("file");
 			if (!upload || typeof upload !== "object" || !("arrayBuffer" in upload) || !("name" in upload)) {
-				return json({ error: "请选择一个音频文件。" }, 400, corsHeaders);
+				return json({ error: "请选择文件。" }, 400, corsHeaders);
 			}
 			const file = upload as File;
+			if (form.get("kind") === "cover") {
+				if (!file.size || file.size > 8 * 1024 * 1024) return json({ error: "封面图片不能超过 8 MB。" }, 413, corsHeaders);
+				const bytes = new Uint8Array(await file.arrayBuffer());
+				const extension = imageExtension(bytes);
+				if (!extension) return json({ error: "封面只支持 JPG、PNG 和 WebP 图片。" }, 400, corsHeaders);
+				const name = `music-cover-${crypto.randomUUID()}.${extension}`;
+				const uploaded = await writeBinaryFile(env, `public/images/${name}`, bytes, `上传音乐封面：${name}`);
+				return json({ uploaded: true, name, url: uploaded.url }, 201, corsHeaders);
+			}
 			const originalName = file.name.normalize("NFC").trim();
 			const safeName = originalName.replace(/[\\/]/g, "_").replace(/[^\p{L}\p{N}._() -]/gu, "_");
 			const extension = safeName.toLowerCase().split(".").pop() || "";
@@ -37,8 +53,8 @@ export const onRequestPost = async ({ request, env }: Context) => {
 			const bytes = new Uint8Array(await file.arrayBuffer());
 			if (!bytes.length) return json({ error: "音频文件不能为空。" }, 400, corsHeaders);
 			if (bytes.byteLength > 30 * 1024 * 1024) return json({ error: "单个音频文件不能超过 30 MB。" }, 413, corsHeaders);
-			await writeBinaryFile(env, `public/audio/${safeName}`, bytes, `上传音乐：${safeName}`);
-			return json({ uploaded: true, name: safeName, url: `/audio/${safeName.split("/").map(encodeURIComponent).join("/")}` }, 201, corsHeaders);
+			const uploaded = await writeBinaryFile(env, `public/audio/${safeName}`, bytes, `上传音乐：${safeName}`);
+			return json({ uploaded: true, name: safeName, url: uploaded.url }, 201, corsHeaders);
 		}
 		const body = await request.json() as { source?: unknown; sha?: unknown };
 		if (typeof body.source !== "string" || !body.source.trim()) return json({ error: "\u6b4c\u5355\u5185\u5bb9\u4e0d\u80fd\u4e3a\u7a7a\u3002" }, 400, corsHeaders);

@@ -1,5 +1,5 @@
 {
-  "name": "personal-blog-template",
+  "name": "fuwari",
   "type": "module",
   "version": "0.0.1",
   "scripts": {
@@ -11,6 +11,7 @@
     "astro": "astro",
     "type-check": "tsc --noEmit --isolatedDeclarations",
     "new-post": "node scripts/new-post.js",
+    "migrate:images": "node scripts/migrate-images-to-cos.mjs",
     "format": "biome format --write ./src",
     "lint": "biome check --write ./src",
     "preinstall": "npx only-allow pnpm"
@@ -25,6 +26,10 @@
     "@expressive-code/plugin-collapsible-sections": "^0.41.4",
     "@expressive-code/plugin-line-numbers": "^0.41.4",
     "@fontsource-variable/jetbrains-mono": "^5.2.8",
+    "@fontsource-variable/noto-sans-sc": "5.3.1",
+    "@fontsource-variable/nunito": "^5.3.0",
+    "@fontsource/long-cang": "5.3.0",
+    "@fontsource/ma-shan-zheng": "5.3.1",
     "@fontsource/roboto": "^5.2.9",
     "@iconify-json/fa6-brands": "^1.2.6",
     "@iconify-json/fa6-regular": "^1.2.4",
@@ -39,10 +44,12 @@
     "astro-icon": "^1.1.5",
     "hastscript": "^9.0.1",
     "katex": "^0.16.27",
+    "lxgw-wenkai-webfont": "1.7.0",
     "markdown-it": "^14.1.0",
     "mdast-util-to-string": "^4.0.0",
     "overlayscrollbars": "^2.12.0",
     "pagefind": "^1.4.0",
+    "pdfjs-dist": "4.10.38",
     "photoswipe": "^5.4.4",
     "reading-time": "^1.5.0",
     "rehype-autolink-headings": "^7.1.0",

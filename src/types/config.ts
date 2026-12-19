@@ -63,6 +63,10 @@ export type NavBarConfig = {
 
 export type ProfileConfig = {
 	avatar?: string;
+	avatarFrame?: string;
+	avatarFrameScale?: number;
+	avatarFrameX?: number;
+	avatarFrameY?: number;
 	name: string;
 	bio?: string;
 	links: {

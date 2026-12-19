@@ -1,5 +1,9 @@
 @tailwind components;
 
+:root {
+    --font-handwritten: "LXGW WenKai", "Noto Sans SC Variable", sans-serif;
+}
+
 @layer components {
     .card-base {
         @apply rounded-[var(--radius-large)] overflow-hidden bg-[var(--card-bg)] transition;

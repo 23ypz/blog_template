@@ -3,9 +3,13 @@ export type FriendLink = {
 	url: string;
 	avatar: string;
 	description: string;
+	tags: string[];
+	tone: "gold" | "sky" | "mint" | "rose" | "lilac" | "";
+	owner: boolean;
 };
 
-const fields = ["name", "url", "avatar", "description"] as const;
+const fields = ["name", "url", "avatar", "description", "tags", "tone", "owner"] as const;
+const tones = ["gold", "sky", "mint", "rose", "lilac"] as const;
 
 function isSafeLink(value: string): boolean {
 	return (value.startsWith("/") && !value.startsWith("//")) || /^https?:\/\//i.test(value);
@@ -41,6 +45,9 @@ export function parseFriends(source: string): FriendLink[] {
 				url: values.url,
 				avatar: values.avatar && isSafeLink(values.avatar) ? values.avatar : "",
 				description: values.description || "记录生活与想法的个人空间",
+				tags: (values.tags || "").split(/[,，]/).map((tag) => tag.trim()).filter(Boolean).slice(0, 5),
+				tone: tones.find((tone) => tone === values.tone) || "",
+				owner: values.owner?.toLowerCase() === "true",
 			};
 		})
 		.filter((friend): friend is FriendLink => friend !== null);

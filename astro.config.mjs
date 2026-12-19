@@ -26,7 +26,7 @@ import { pluginCustomCopyButton } from "./src/plugins/expressive-code/custom-cop
 
 // https://astro.build/config
 export default defineConfig({
-	site: "https://example.com",
+	site: "https://your-domain.example",
 	base: "/",
 	trailingSlash: "always",
 	integrations: [
@@ -34,6 +34,8 @@ export default defineConfig({
 			nesting: true,
 		}),
 		swup({
+			// Keep the shared audio alive even when navigating before images finish loading.
+			loadOnIdle: false,
 			theme: false,
 			animationClass: "transition-swup-", // see https://swup.js.org/options/#animationselector
 			// the default value `transition-` cause transition delay
@@ -101,7 +103,7 @@ export default defineConfig({
 		}),
         svelte(),
 		sitemap({
-			filter: (page) => !new URL(page).pathname.startsWith("/admin/"),
+			filter: (page) => !["/admin/", "/moment-comments/"].some((path) => new URL(page).pathname.startsWith(path)),
 		}),
 	],
 	markdown: {

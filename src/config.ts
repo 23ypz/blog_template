@@ -1,16 +1,21 @@
 import type { ExpressiveCodeConfig, LicenseConfig, NavBarConfig, ProfileConfig, SiteConfig } from "./types/config";
 import { LinkPreset } from "./types/config";
+import profileData from "./data/profile.json";
+import siteData from "./data/site.json";
+
+const siteTitle = typeof siteData.title === "string" && siteData.title.trim() ? siteData.title.trim() : "My Little Blog";
+const siteFavicon = typeof siteData.favicon === "string" && siteData.favicon.trim() ? siteData.favicon.trim() : "/images/avatar.svg";
 
 // 公开站点信息；部署前替换为你自己的内容。
 export const siteConfig: SiteConfig = {
-	title: "My Little Blog",
+	title: siteTitle,
 	subtitle: "",
 	siteStartedAt: "2026-01-01",
 	lang: "zh_CN",
 	themeColor: { hue: 345, fixed: false },
 	banner: {
 		enable: false,
-		src: "/images/banner.svg",
+		src: "/images/demo-banner.png",
 		position: "center",
 		credit: { enable: false, text: "", url: "" },
 	},
@@ -24,6 +29,7 @@ export const navBarConfig: NavBarConfig = {
 		{ name: "文章总览", url: "/archive/" },
 		{ name: "日记", url: "/diary/" },
 		{ name: "音乐", url: "/music/" },
+		{ name: "相册", url: "/albums/" },
 		{ name: "友链", url: "/friends/" },
 		{ name: "留言板", url: "/guestbook/" },
 		LinkPreset.About,
@@ -34,12 +40,14 @@ export const navBarConfig: NavBarConfig = {
 export const twikooConfig = { envId: "" };
 
 export const profileConfig: ProfileConfig = {
-	avatar: "/images/avatar.svg",
-	name: "Your Name",
-	bio: "记录生活、学习和正在发生的小事。",
-	links: [
-		// 示例：{ name: "Bilibili", icon: "fa6-brands:bilibili", url: "https://space.bilibili.com/你的编号" },
-	],
+	avatar: profileData.avatar,
+	avatarFrame: profileData.avatarFrame,
+	avatarFrameScale: profileData.avatarFrameScale,
+	avatarFrameX: profileData.avatarFrameX,
+	avatarFrameY: profileData.avatarFrameY,
+	name: profileData.name,
+	bio: profileData.bio,
+	links: profileData.links,
 };
 
 export const licenseConfig: LicenseConfig = {

@@ -1,10 +1,11 @@
 ---
+import "../styles/content-fonts.css";
 import "@fontsource/roboto/400.css";
 import "@fontsource/roboto/500.css";
 import "@fontsource/roboto/700.css";
 
 import ConfigCarrier from "@components/ConfigCarrier.astro";
-import BackgroundEffects from "@components/BackgroundEffects.astro";
+import HoshiPet from "@components/HoshiPet.astro";
 import { profileConfig, siteConfig } from "@/config";
 import {
 	AUTO_MODE,
@@ -20,6 +21,7 @@ import { defaultFavicons } from "../constants/icon";
 import type { Favicon } from "../types/config";
 import { pathsEqual, url } from "../utils/url-utils";
 import "katex/dist/katex.css";
+import { siteAppearance } from "../utils/site-appearance";
 
 interface Props {
 	title?: string;
@@ -76,7 +78,7 @@ const bannerOffset =
 ---
 
 <!DOCTYPE html>
-<html lang={siteLang} class="bg-[var(--page-bg)] transition text-[14px] md:text-[16px]"
+<html lang={siteLang} data-site-font={siteAppearance.font} class="bg-[var(--page-bg)] transition text-[14px] md:text-[16px]"
 	  data-overlayscrollbars-initialize
 >
 	<head>
@@ -154,8 +156,8 @@ const bannerOffset =
 	<body class=" min-h-screen transition " class:list={[{"lg:is-home": isHomePage, "enable-banner": enableBanner}]}
 		  data-overlayscrollbars-initialize
 	>
-		<BackgroundEffects />
-		<audio id="blog-global-audio" class="hidden" preload="metadata" aria-hidden="true"></audio>
+		<HoshiPet />
+		<audio id="yyn-global-audio" class="hidden" preload="metadata" aria-hidden="true"></audio>
 		<ConfigCarrier></ConfigCarrier>
 		<slot />
 
@@ -274,10 +276,9 @@ function setClickOutsideToClose(panel: string, ignores: string[]) {
 				return;
 			}
 		}
-		panelDom!.classList.add("float-panel-closed");
+		panelDom?.classList.add("float-panel-closed");
 	});
 }
-setClickOutsideToClose("display-setting", ["display-setting", "display-settings-switch"])
 setClickOutsideToClose("nav-menu-panel", ["nav-menu-panel", "nav-menu-switch"])
 setClickOutsideToClose("search-panel", ["search-panel", "search-bar", "search-switch"])
 
@@ -307,15 +308,23 @@ function updateLiveClocks() {
 	});
 }
 
-const liveClockWindow = window as Window & { __blogLiveClock?: number };
+const liveClockWindow = window as Window & { __yynLiveClock?: number };
 updateLiveClocks();
-if (!liveClockWindow.__blogLiveClock) {
-	liveClockWindow.__blogLiveClock = window.setInterval(updateLiveClocks, 1000);
+if (!liveClockWindow.__yynLiveClock) {
+	liveClockWindow.__yynLiveClock = window.setInterval(updateLiveClocks, 1000);
 }
 
 function initCustomScrollbar() {
 	const bodyElement = document.querySelector('body');
 	if (!bodyElement) return;
+	// Keep native document scrolling on touch devices. OverlayScrollbars moves
+	// the scrolling viewport to body, which can trap vertical touch gestures.
+	if (window.matchMedia('(pointer: coarse), (max-width: 1024px)').matches) {
+		OverlayScrollbars(bodyElement)?.destroy();
+		document.documentElement.removeAttribute('data-overlayscrollbars-initialize');
+		bodyElement.removeAttribute('data-overlayscrollbars-initialize');
+		return;
+	}
 	OverlayScrollbars(
 		// docs say that a initialization to the body element would affect native functionality like window.scrollTo
 		// but just leave it here for now
@@ -378,6 +387,8 @@ function initCustomScrollbar() {
 	});
 }
 
+window.matchMedia('(pointer: coarse), (max-width: 1024px)').addEventListener('change', initCustomScrollbar);
+
 function showBanner() {
 	if (!siteConfig.banner.enable) return;
 
@@ -390,12 +401,33 @@ function showBanner() {
 	banner.classList.remove('opacity-0', 'scale-105');
 }
 
+let revealObserver: IntersectionObserver | null = null;
+function initScrollReveals() {
+	revealObserver?.disconnect();
+	if (!('IntersectionObserver' in window) || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+	revealObserver = new IntersectionObserver((entries, observer) => {
+		for (const entry of entries) {
+			if (!entry.isIntersecting) continue;
+			entry.target.classList.remove('motion-pending');
+			entry.target.classList.add('motion-revealed');
+			window.setTimeout(() => entry.target.classList.remove('motion-revealed'), 600);
+			observer.unobserve(entry.target);
+		}
+	}, { rootMargin: '0px 0px -8% 0px', threshold: 0.08 });
+	document.querySelectorAll<HTMLElement>('[data-scroll-reveal]').forEach((element) => {
+		if (element.getBoundingClientRect().top < window.innerHeight * 0.88) return;
+		element.classList.add('motion-pending');
+		revealObserver?.observe(element);
+	});
+}
+
 function init() {
 	// disableAnimation()()		// TODO
 	loadTheme();
 	loadHue();
 	initCustomScrollbar();
 	showBanner();
+	initScrollReveals();
 }
 
 /* Load settings when entering the site */
@@ -467,6 +499,7 @@ const setup = () => {
 	});
 	window.swup.hooks.on('page:view', () => {
 		updateLiveClocks()
+		initScrollReveals()
 		// hide the temp high element when the transition is done
 		const heightExtend = document.getElementById('page-height-extend')
 		if (heightExtend) {

@@ -2,7 +2,7 @@
 import BackToTop from "@components/control/BackToTop.astro";
 import Footer from "@components/Footer.astro";
 import Navbar from "@components/Navbar.astro";
-import SideBar from "@components/widget/SideBar.astro";
+import StarlightBackground from "@components/StarlightBackground.astro";
 import type { MarkdownHeading } from "astro";
 import { Icon } from "astro-icon/components";
 import ImageWrapper from "../components/misc/ImageWrapper.astro";
@@ -48,6 +48,7 @@ const mainPanelTop = homeHero
 
 <!-- Navbar -->
 <slot slot="head" name="head"></slot>
+<StarlightBackground />
 <div id="top-row" class="z-50 pointer-events-none relative transition-all duration-700 max-w-[var(--page-width)] px-0 md:px-4 mx-auto" class:list={[""]}>
     <div id="navbar-wrapper" class="pointer-events-auto transition-all">
         <Navbar></Navbar>
@@ -55,20 +56,12 @@ const mainPanelTop = homeHero
 </div>
 
 <style is:global>
+    #page-shell:has(.home-hero-slot) > div { max-width:86rem; }
     #navbar-wrapper {
         position: fixed;
         inset: 0 0 auto;
         z-index: 50;
     }
-	.home-game-slot {
-		width: 100%;
-		max-width: 68rem;
-		margin: 0 auto;
-		padding: 0 1rem;
-	}
-	@media (max-width: 767px) {
-		.home-game-slot { padding: 0 0.5rem; }
-	}
 </style>
 
 <!-- Banner -->
@@ -80,10 +73,10 @@ const mainPanelTop = homeHero
 </div>}
 
 <!-- Main content -->
-<div id="page-shell" class="absolute w-full z-30 pointer-events-none" style={`top: ${mainPanelTop}`}>
+<div id="page-shell" class="transition-swup-page absolute w-full z-30 pointer-events-none" style={`top: ${mainPanelTop}`}>
     <!-- The pointer-events-none here prevent blocking the click event of the TOC -->
     <div class="relative max-w-[var(--page-width)] mx-auto pointer-events-auto">
-        <div id="main-grid" class:list={["transition duration-700 w-full left-0 right-0 grid grid-rows-[auto_1fr_auto] lg:grid-rows-[auto] mx-auto gap-4 px-0 md:px-4", homeHero ? "grid-cols-1 lg:grid-cols-[17.5rem_auto]" : "grid-cols-1"]}>
+        <div id="main-grid" class:list={["transition duration-700 w-full left-0 right-0 grid grid-rows-[auto] lg:grid-rows-[auto] mx-auto gap-4 px-0 md:px-4", "grid-cols-1"]}>
             <!-- Banner image credit -->
             {hasBannerCredit && <a href={siteConfig.banner.credit.url} id="banner-credit" target="_blank" rel="noopener" aria-label="Visit image source"
                                    class:list={["group onload-animation transition-all absolute flex justify-center items-center rounded-full " +
@@ -97,18 +90,16 @@ const mainPanelTop = homeHero
                 </Icon>
             </a>}
 
-            {homeHero && <div class="home-hero-slot col-span-1 lg:col-span-2">
+            {homeHero && <div class="home-hero-slot min-w-0">
                 <slot name="hero"></slot>
             </div>}
 
-            {homeHero && <SideBar class="mb-4 onload-animation row-start-2 row-end-3 col-span-1 lg:col-start-1 lg:col-end-2 lg:max-w-[17.5rem]" headings={headings} homeHero={homeHero}></SideBar>}
 
-            <main id="swup-container" class:list={["transition-swup-fade", homeHero
-                ? "row-start-3 col-span-1 lg:row-start-2 lg:col-start-2 lg:col-end-3 overflow-hidden"
+            <main id="swup-container" class:list={[homeHero
+                ? "min-w-0 px-4 md:px-0"
                 : "col-span-1 w-full max-w-[68rem] mx-auto overflow-hidden"]}>
                 {!homeHero && <slot name="hero"></slot>}
 				<div id={homeHero ? "home-posts" : undefined} class:list={["onload-animation", homeHero && "home-posts"]}>
-                    {homeHero && <div class="home-posts-heading"><span>AFTER SCHOOL NOTES</span><h2>最近的文章</h2></div>}
                     <!-- the overflow-hidden here prevent long text break the layout-->
                     <!-- make id different from windows.swup global property -->
                     <slot></slot>
@@ -116,7 +107,6 @@ const mainPanelTop = homeHero
             </main>
         </div>
 
-        {homeHero && <div class="home-game-slot"><slot name="game"></slot></div>}
 
         <div class="footer onload-animation px-0 md:px-4">
             <Footer></Footer>
