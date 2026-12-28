@@ -181,6 +181,7 @@ const commentOrigin = guestbook.envId ? new URL(guestbook.envId, Astro.url).orig
 								if (!ownerEmail) return;
 								const response = await fetch(ownerEndpoint, { method: "POST", credentials: "same-origin", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "issue" }) });
 								const data = await response.json() as { token?: string; email?: string; error?: string };
+								if (response.status === 503 && data.error === "评论身份服务尚未配置。") return;
 								if (!response.ok || !data.token || !data.email) throw new Error(data.error || "站长身份认证失败。");
 								const marker = `${location.origin}/owner-proof/${data.token}`;
 								comment.nick = ownerName;

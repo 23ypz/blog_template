@@ -133,7 +133,15 @@
 
 配置腾讯云 COS 后，后台上传的图片和音乐会直接写入 COS，并把公开链接保存到项目数据中；没有配置 COS 时，接口会按当前配置回退到 GitHub 仓库存储。COS 密钥只应保存在 Cloudflare 的加密环境变量中。
 
-评论数据存放在 Twikoo 服务，动态点赞和站长身份认证使用 Cloudflare D1（需要按 <code>docs/moments-schema.sql</code> 创建数据库并绑定 <code>MOMENTS_DB</code>）。
+评论数据存放在 Twikoo 服务。动态点赞和站长身份认证可以使用 Cloudflare D1，D1 属于可选增强功能。没有配置 D1 时，Twikoo 评论、留言和动态评论仍然可以正常发布，只是不会显示“博主”身份标识，动态点赞也会保持不可用。
+
+### Twikoo 评论部署
+
+在 <code>src/data/guestbook.md</code> 中填写 Twikoo 的 <code>envId</code>。Vercel 部署填写完整的 Vercel 域名，例如 <code>https://your-twikoo.vercel.app</code>。Netlify 部署填写 Twikoo 函数地址。Twikoo 后端还需要按 [官方文档](https://twikoo.js.org/backend.html) 配置 MongoDB。
+
+### 可选的 D1 身份认证和动态点赞
+
+如果需要动态点赞、站长回复认证和“博主”标识，请在 Cloudflare Pages 的 Settings → Bindings 中添加 D1 Database binding，变量名必须是 <code>MOMENTS_DB</code>，执行 <code>docs/moments-schema.sql</code> 初始化表，并重新部署。Production 和 Preview 环境需要分别绑定。
 
 ## 本地运行
 

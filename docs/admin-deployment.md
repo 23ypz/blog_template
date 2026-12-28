@@ -51,3 +51,6 @@ Pages 自动部署完成后访问 `https://你的域名/admin/`，输入自己�
 ## 凭据与内容
 
 服务端密钥使用 Cloudflare Secret；不要放在 PUBLIC_ 或 VITE_ 开头的变量中。Token 应只授权目标仓库。draft 和 hidden 仅控制站点显示，公开 GitHub 仓库中的源文件仍可被读取。
+## 可选的 Twikoo 身份认证与动态点赞
+
+Twikoo 评论不依赖 D1。若需要动态点赞、站长回复认证和“博主”标识，请在 Cloudflare Pages 项目的 Settings → Bindings 添加 D1 Database binding，变量名必须为 `MOMENTS_DB`，执行 `docs/moments-schema.sql` 后重新部署。D1 未配置时，评论仍可正常提交，只是没有站长身份标识，动态点赞不可用。
